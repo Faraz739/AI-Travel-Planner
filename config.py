@@ -7,8 +7,9 @@ import streamlit as st
 
 load_dotenv()
 
-GEMINI_MODEL = "gemini/gemini-2.5-flash"
-GROQ_MODEL = "groq/openai/gpt-oss-120b"  # Groq's recommended replacement for llama-3.3-70b-versatile
+GEMINI_MODEL = "gemini/gemini-3.5-flash"
+GROQ_MODEL = "groq/openai/gpt-oss-20b"
+
 
 @dataclass
 class AppConfig:
@@ -28,10 +29,7 @@ def _read_secret(key: str) -> str:
     return ""
 
 
-def resolve_key(
-    key_name: str,
-    ui_override: str = "",
-) -> str:
+def resolve_key(key_name: str, ui_override: str = "") -> str:
     """Priority: sidebar override -> st.secrets -> env/.env."""
     if ui_override and ui_override.strip():
         return ui_override.strip()
