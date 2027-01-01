@@ -51,8 +51,5 @@ def build_travel_tasks(
         agent=planner,
         context=[research_task, weather_task],
     )
-        agent=planner,
-        context=[research_task, weather_task],
-    )
 
     return [research_task, weather_task, planning_task]
