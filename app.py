@@ -138,6 +138,6 @@ with map_col:
         destination_hint=dest_pref,
     )
     if fmap is not None:
-        st_folium(fmap, height=520, use_container_width=True)
+        st_folium(fmap, height=520, use_container_width=True, key="travelmate_map")
     else:
         st.caption("Locations from your generated itinerary will appear here automatically.")
