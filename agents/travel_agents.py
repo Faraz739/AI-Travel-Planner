@@ -14,6 +14,7 @@ def build_travel_agents(llm: LLM) -> tuple[Agent, Agent, Agent]:
         llm=llm,
         verbose=False,
         allow_delegation=False,
+        max_iter=2,
     )
 
     weather_analyst = Agent(
@@ -24,6 +25,7 @@ def build_travel_agents(llm: LLM) -> tuple[Agent, Agent, Agent]:
         llm=llm,
         verbose=False,
         allow_delegation=False,
+        max_iter=2,
     )
 
     planner = Agent(
@@ -33,6 +35,7 @@ def build_travel_agents(llm: LLM) -> tuple[Agent, Agent, Agent]:
         llm=llm,
         verbose=False,
         allow_delegation=False,
+        max_iter=2,
     )
 
     return researcher, weather_analyst, planner
