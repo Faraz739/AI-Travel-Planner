@@ -14,16 +14,16 @@ def tavily_search_tool(query: str) -> str:
 
     try:
         client = TavilyClient(api_key=api_key)
-        response = client.search(query=query, max_results=5, search_depth="basic")
+        response = client.search(query=query, max_results=3, search_depth="basic")
         results = response.get("results", []) if isinstance(response, dict) else []
         if not results:
             return f"No web results found for: {query}"
 
         lines = []
-        for item in results[:5]:
+        for item in results[:3]:
             title = item.get("title", "Result")
             url = item.get("url", "")
-            snippet = (item.get("content") or "").strip().replace("\n", " ")[:320]
+            snippet = (item.get("content") or "").strip().replace("\n", " ")[:180]
             lines.append(f"- **{title}**: {snippet} ({url})")
         return "\n".join(lines)
     except Exception as exc:
