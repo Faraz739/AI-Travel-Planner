@@ -40,7 +40,6 @@ def extract_locations_json(text: str) -> tuple[str, list[dict[str, Any]]]:
                         if isinstance(loc, dict) and loc.get("name")
                     ]
                     clean_text = (text[: match.start()] + text[match.end() :]).strip()
-                    # Also strip stray headings like "### Map Plotting" left behind
                     clean_text = re.sub(
                         r"#{1,4}\s*(?:JSON|Map Plotting|Locations JSON).*$",
                         "",
@@ -104,7 +103,6 @@ def build_itinerary_map(
     avg_lon = sum(p["lon"] for p in plotted) / len(plotted)
     fmap = folium.Map(location=[avg_lat, avg_lon], zoom_start=12, tiles="OpenStreetMap")
 
-    # Group stops by day to draw route lines
     by_day: dict[int, list[dict[str, Any]]] = {}
     bounds: list[list[float]] = []
 
@@ -120,7 +118,6 @@ def build_itinerary_map(
         bounds.append([p["lat"], p["lon"]])
         by_day.setdefault(p["day"], []).append(p)
 
-    # Draw PolyLine routes connecting each day's stops in order
     for day, stops in sorted(by_day.items()):
         if len(stops) >= 2:
             color = DAY_COLORS[(day - 1) % len(DAY_COLORS)]
