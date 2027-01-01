@@ -17,27 +17,41 @@ DAY_COLORS = [
 ]
 
 
+def _clean_json_str(raw: str) -> str:
+    """Remove trailing commas that LLMs sometimes emit."""
+    return re.sub(r",\s*([}\]])", r"\1", raw.strip())
+
+
 def extract_locations_json(text: str) -> tuple[str, list[dict[str, Any]]]:
-    """Extract a ```json ... ``` locations block from agent output, returning (clean_text, locations)."""
-    pattern = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL)
-    locations: list[dict[str, Any]] = []
-    clean_text = text
+    """Extract a locations JSON block even if the LLM omits the 'json' fence tag."""
+    patterns = [
+        re.compile(r"```(?:json)?\s*(\{.*?\"locations\".*?\})\s*```", re.DOTALL | re.IGNORECASE),
+        re.compile(r"(\{\s*\"locations\"\s*:\s*\[.*?\]\s*\})", re.DOTALL),
+    ]
 
-    for match in pattern.finditer(text):
-        raw = match.group(1)
-        try:
-            data = json.loads(raw)
-            if isinstance(data, dict) and isinstance(data.get("locations"), list):
-                locations = [
-                    loc for loc in data["locations"]
-                    if isinstance(loc, dict) and loc.get("name")
-                ]
-                clean_text = (text[: match.start()] + text[match.end() :]).strip()
-                break
-        except json.JSONDecodeError:
-            continue
+    for pattern in patterns:
+        for match in pattern.finditer(text):
+            raw = _clean_json_str(match.group(1))
+            try:
+                data = json.loads(raw)
+                if isinstance(data, dict) and isinstance(data.get("locations"), list):
+                    locations = [
+                        loc for loc in data["locations"]
+                        if isinstance(loc, dict) and loc.get("name")
+                    ]
+                    clean_text = (text[: match.start()] + text[match.end() :]).strip()
+                    # Also strip stray headings like "### Map Plotting" left behind
+                    clean_text = re.sub(
+                        r"#{1,4}\s*(?:JSON|Map Plotting|Locations JSON).*$",
+                        "",
+                        clean_text,
+                        flags=re.IGNORECASE | re.MULTILINE,
+                    ).strip()
+                    return clean_text, locations
+            except json.JSONDecodeError:
+                continue
 
-    return clean_text, locations
+    return text, []
 
 
 def geocode_place(name: str, destination_hint: str = "") -> tuple[float, float] | None:
@@ -90,7 +104,10 @@ def build_itinerary_map(
     avg_lon = sum(p["lon"] for p in plotted) / len(plotted)
     fmap = folium.Map(location=[avg_lat, avg_lon], zoom_start=12, tiles="OpenStreetMap")
 
+    # Group stops by day to draw route lines
+    by_day: dict[int, list[dict[str, Any]]] = {}
     bounds: list[list[float]] = []
+
     for idx, p in enumerate(plotted, start=1):
         color = DAY_COLORS[(p["day"] - 1) % len(DAY_COLORS)]
         popup_html = f"<b>{idx}. {p['name']}</b><br>Day {p['day']}<br>{p['note']}"
@@ -101,6 +118,20 @@ def build_itinerary_map(
             icon=folium.Icon(color=color, icon="info-sign"),
         ).add_to(fmap)
         bounds.append([p["lat"], p["lon"]])
+        by_day.setdefault(p["day"], []).append(p)
+
+    # Draw PolyLine routes connecting each day's stops in order
+    for day, stops in sorted(by_day.items()):
+        if len(stops) >= 2:
+            color = DAY_COLORS[(day - 1) % len(DAY_COLORS)]
+            coords = [[s["lat"], s["lon"]] for s in stops]
+            folium.PolyLine(
+                locations=coords,
+                color=color,
+                weight=4,
+                opacity=0.8,
+                tooltip=f"Day {day} Route",
+            ).add_to(fmap)
 
     if len(bounds) > 1:
         fmap.fit_bounds(bounds, padding=(25, 25))
