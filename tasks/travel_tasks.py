@@ -40,6 +40,7 @@ def build_travel_tasks(
             f"Preferences: {preferences_summary}\n\n"
             "Combine the research and weather findings to answer the user's request or apply "
             "requested follow-up edits. Return a well-structured Markdown response.\n"
+            "Use pure Markdown links like [Open Route](https://...) — NEVER output raw HTML tags like <a href=...>.\n"
             "At the very end, include ONE fenced JSON block for map plotting:\n"
             "```json\n"
             '{"locations": [{"name": "Place Name", "day": 1, "note": "Short note", "lat": 0.0, "lon": 0.0}]}\n'
@@ -47,6 +48,9 @@ def build_travel_tasks(
             "Use real coordinates when known, or omit lat/lon so the app can geocode."
         ),
         expected_output="Markdown travel response followed by a single JSON locations block.",
+        agent=planner,
+        context=[research_task, weather_task],
+    )
         agent=planner,
         context=[research_task, weather_task],
     )
