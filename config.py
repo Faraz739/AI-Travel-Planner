@@ -8,7 +8,8 @@ import streamlit as st
 load_dotenv()
 
 GEMINI_MODEL = "gemini/gemini-2.5-flash"
-GROQ_MODEL = "groq/openai/gpt-oss-120b"  # Groq's recommended replacement for llama-3.3-70b-versatile
+# Smaller TPM footprint than gpt-oss-120b for multi-agent runs on Groq free/on-demand tiers
+GROQ_MODEL = "groq/llama-3.1-8b-instant"
 
 
 @dataclass
